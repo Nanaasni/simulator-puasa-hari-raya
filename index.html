@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#11181b">
+<title>Balik Kampung: Open World</title>
+<style>
+:root{color-scheme:dark;--bg:#11181b;--panel:#1b2528;--line:#364447;--gold:#f3c969;--mint:#9ed8b2;--muted:#a9b5b3}
+*{box-sizing:border-box}
+body{margin:0;background:radial-gradient(ellipse at 50% -20%,#2a433b 0,transparent 55%),var(--bg);color:#f4f0e2;font:15px/1.5 Arial,sans-serif}
+header{padding:18px max(16px,calc((100vw - 1180px)/2));border-bottom:1px solid #ffffff1a;background:#11181bd9;display:flex;align-items:center;justify-content:space-between;gap:12px}
+.brand{font-weight:900;letter-spacing:.08em;text-transform:uppercase}.brand span{color:var(--gold)}
+.tag{color:var(--muted);font-size:12px;letter-spacing:.12em;text-transform:uppercase}
+main{width:min(1180px,94%);margin:22px auto 42px}
+.hud{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.stat,.panel{background:linear-gradient(145deg,#202c2f,#182124);border:1px solid var(--line);border-radius:12px}
+.stat{padding:12px 15px;color:var(--muted);text-transform:uppercase;font-size:11px;letter-spacing:.1em}
+.stat strong{display:block;color:var(--gold);font-size:21px;letter-spacing:0;text-transform:none}
+.layout{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(270px,.85fr);gap:14px;margin-top:14px}
+.panel{padding:17px}
+h1,h2,h3,p{margin-top:0}h1{font-size:clamp(23px,4vw,36px);line-height:1.1;margin-bottom:8px}h2{font-size:17px;margin-bottom:12px}h3{font-size:14px;margin-bottom:7px}
+.eyebrow{font-size:11px;color:var(--mint);letter-spacing:.14em;text-transform:uppercase}
+.scene{position:relative;min-height:220px;overflow:hidden;padding:24px;border-radius:12px;background:linear-gradient(180deg,#243748 0%,#486579 48%,#57724c 49%,#243d30 100%);display:flex;flex-direction:column;justify-content:flex-end}
+.scene:before,.scene:after{content:"";position:absolute;bottom:31%;width:30%;height:28%;background:#172d2a;clip-path:polygon(0 100%,0 42%,22% 42%,22% 0,46% 0,46% 35%,68% 35%,68% 15%,100% 15%,100% 100%);opacity:.85}
+.scene:before{left:4%}.scene:after{right:3%;transform:scale(.75);transform-origin:bottom}
+.scene-content{position:relative;z-index:1;max-width:620px;text-shadow:0 2px 6px #000b}
+.scene h1{color:#ffe59c}.scene p{margin:0;max-width:550px}
+.scene-art{position:absolute;right:9%;bottom:18%;font-size:clamp(54px,10vw,90px);filter:drop-shadow(0 7px 7px #0008)}
+.map-wrap{padding:0;overflow:hidden}
+.map-head{padding:16px 17px 0;display:flex;justify-content:space-between;align-items:center}
+.map-head h2{margin:0}.map-head span{font-size:11px;color:var(--mint);letter-spacing:.1em}
+canvas{display:block;width:100%;height:280px}
+.route-note{padding:0 17px 15px;color:var(--muted);font-size:12px}
+.side{display:grid;gap:14px;align-content:start}
+.mission{border-left:3px solid var(--gold);padding:10px 12px;background:#ffffff08;border-radius:0 8px 8px 0}
+.mission small{display:block;color:var(--muted);margin-top:5px}
+.progress{height:8px;border-radius:20px;background:#0f1719;overflow:hidden;margin:12px 0 5px}
+.progress div{height:100%;width:0;background:linear-gradient(90deg,var(--mint),var(--gold));transition:width .25s}
+.actions{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+button{border:1px solid #ffffff18;border-radius:8px;background:#2c393b;color:#f5f0e2;padding:11px 9px;font-weight:700;font-size:13px;cursor:pointer;transition:background .16s,transform .12s}
+button:hover{background:#40524f}button:active{transform:scale(.98)}
+button.primary{background:var(--gold);color:#1b211e;border-color:transparent}button.primary:hover{background:#ffdf8a}
+button:disabled{opacity:.42;cursor:not-allowed}
+.log{height:180px;overflow:auto;display:flex;flex-direction:column-reverse;gap:6px;color:#d9dfd7;font-size:13px}
+.log p{margin:0;padding:7px 9px;border-radius:6px;background:#ffffff08}
+.tip{font-size:12px;color:var(--muted);margin:10px 0 0}
+footer{text-align:center;padding:18px;color:#84918d;font-size:12px}
+@media(max-width:760px){.layout{grid-template-columns:1fr}.side{grid-template-columns:1fr 1fr}.side .wide{grid-column:1/-1}.hud{grid-template-columns:repeat(2,1fr)}canvas{height:235px}}
+@media(max-width:460px){header{align-items:flex-start;flex-direction:column}.side{grid-template-columns:1fr}.side .wide{grid-column:auto}.scene{padding:18px;min-height:235px}.scene-art{right:5%;bottom:21%}.actions button{font-size:12px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">BALIK <span>KAMPUNG</span></div>
+  <div class="tag">Open-world Ramadan · Aidilfitri Edition</div>
+</header>
+<main>
+  <section class="hud" aria-label="Status pemain">
+    <div class="stat">Hari Ramadan<strong><span id="day">1</span> / 30</strong></div>
+    <div class="stat">Wang<strong>RM<span id="money">500</span></strong></div>
+    <div class="stat">Minyak<strong><span id="fuel">100</span>%</strong></div>
+    <div class="stat">Mood<strong><span id="happy">70</span> / 100</strong></div>
+  </section>
+  <div class="layout">
+    <section>
+      <div class="scene panel">
+        <div class="scene-content">
+          <div class="eyebrow" id="chapter">Kampung Ramadan · Hari 1</div>
+          <h1 id="title">Misi: Persiapan Raya</h1>
+          <p id="message">Ramadan bermula. Buat persiapan, jaga bajet dan rancang perjalanan balik kampung.</p>
+        </div>
+        <div class="scene-art" id="art" aria-hidden="true">🏘️</div>
+      </div>
+      <div class="panel map-wrap" style="margin-top:14px">
+        <div class="map-head"><h2>🗺️ Peta Daerah</h2><span id="map-status">KAMPUNG</span></div>
+        <canvas id="map" aria-label="Peta perjalanan dari bandar ke kampung"></canvas>
+        <div class="route-note">Laluan PLUS · Bandar → R&amp;R → Kampung · <span id="distance">0</span>/100 km</div>
+      </div>
+      <section class="panel" style="margin-top:14px">
+        <h2>📋 Aktiviti &amp; Misi</h2>
+        <div class="actions">
+          <button data-action="bazaar">🛍️ Singgah bazaar · RM20</button>
+          <button data-action="iftar">🍲 Berbuka puasa</button>
+          <button data-action="tarawih">🕌 Solat Tarawih</button>
+          <button data-action="nextDay" class="primary">🌅 Hari seterusnya</button>
+          <button data-action="buyClothes">👕 Beli baju raya · RM100</button>
+          <button data-action="wearClothes">✨ Pakai baju raya</button>
+          <button data-action="startJourney">🚗 Mula balik kampung</button>
+          <button data-action="drive" class="primary">🚘 Pandu · 25 km</button>
+          <button data-action="restStop">⛽ R&amp;R · RM30</button>
+          <button data-action="payToll">🎫 Bayar tol · RM15</button>
+          <button data-action="visitFamily">🤝 Ziarah keluarga</button>
+          <button data-action="duitRaya">💌 Beri duit raya · RM20</button>
+          <button data-action="fireworks">🎆 Bunga api</button>
+          <button data-action="playMusic">🎵 Lagu raya</button>
+          <button data-action="pelita">🪔 Pasang pelita</button>
+          <button data-action="restart">↻ Mula semula</button>
+        </div>
+        <p class="tip">Selesaikan Ramadan dahulu sebelum memulakan misi perjalanan. Rancang minyak dan wang untuk sampai ke kampung.</p>
+      </section>
+    </section>
+    <aside class="side">
+      <section class="panel">
+        <div class="eyebrow">Objektif semasa</div>
+        <h2 style="margin:5px 0 12px">Misi Balik Kampung</h2>
+        <div class="mission"><strong id="objective">Lengkapkan 30 hari Ramadan</strong><small id="objectiveHint">Beribadah dan bersedia untuk Hari Raya.</small></div>
+        <div class="progress"><div id="missionBar"></div></div>
+        <small id="missionPercent" style="color:var(--muted)">0% selesai</small>
+      </section>
+      <section class="panel">
+        <h2>🧾 Inventori</h2>
+        <div id="inventory" style="color:var(--muted);font-size:13px">🥘 Juadah: tiada<br>👕 Baju raya: belum dibeli</div>
+      </section>
+      <section class="panel wide">
+        <h2>📻 Catatan perjalanan</h2>
+        <div class="log" id="log" aria-live="polite"><p>Permainan bermula. Selamat berpuasa!</p></div>
+      </section>
+    </aside>
+  </div>
+</main>
+<footer>Balik Kampung · Dunia terbuka kecil-kecilan, penuh semangat Raya 🌙</footer>
+<script>
+(() => {
+  const state = {
+    day: 1, money: 500, fuel: 100, happy: 70, food: false,
+    clothes: false, wearing: false, journey: false, arrived: false,
+    distance: 0, visited: false, lighted: false
+  };
+  const $ = id => document.getElementById(id);
+  const log = $("log");
+
+  function say(message, art = "🏘️", title = "Misi: Persiapan Raya") {
+    $("message").textContent = message;
+    $("art").textContent = art;
+    $("title").textContent = title;
+    const entry = document.createElement("p");
+    entry.textContent = "› " + message;
+    log.prepend(entry);
+  }
+  function spend(amount) {
+    if (state.money < amount) {
+      say("Wang tak cukup. Selesaikan aktiviti dan berjimat dahulu.", "💸", "Wang Tak Cukup");
+      return false;
+    }
+    state.money -= amount;
+    return true;
+  }
+  function progress() {
+    if (state.arrived) return 100;
+    if (state.journey) return 75 + Math.floor(state.distance / 4);
+    if (state.day >= 30 && state.clothes) return 70;
+    if (state.day >= 30) return 60;
+    return Math.floor(state.day / 30 * 60);
+  }
+  function drawMap() {
+    const canvas = $("map");
+    const rect = canvas.getBoundingClientRect();
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(rect.width * dpr);
+    canvas.height = Math.round(rect.height * dpr);
+    const ctx = canvas.getContext("2d");
+    ctx.scale(dpr, dpr);
+    const w = rect.width, h = rect.height;
+    ctx.fillStyle = "#162326"; ctx.fillRect(0, 0, w, h);
+    ctx.strokeStyle = "#273638"; ctx.lineWidth = 1;
+    for (let x = 0; x < w; x += 32) { ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, h); ctx.stroke(); }
+    for (let y = 0; y < h; y += 32) { ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(w, y); ctx.stroke(); }
+    ctx.fillStyle = "#263b30";
+    ctx.beginPath(); ctx.ellipse(w * .77, h * .22, w * .28, h * .17, -.3, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.ellipse(w * .2, h * .8, w * .28, h * .2, -.3, 0, Math.PI * 2); ctx.fill();
+    const start = {x:w*.12,y:h*.76}, stop = {x:w*.53,y:h*.37}, end = {x:w*.87,y:h*.7};
+    ctx.lineCap = "round"; ctx.lineJoin = "round"; ctx.lineWidth = 17; ctx.strokeStyle = "#344244";
+    ctx.beginPath(); ctx.moveTo(start.x,start.y); ctx.quadraticCurveTo(w*.37,h*.72,stop.x,stop.y); ctx.quadraticCurveTo(w*.69,h*.05,end.x,end.y); ctx.stroke();
+    ctx.lineWidth = 2; ctx.setLineDash([9,8]); ctx.strokeStyle = "#d1c48b";
+    ctx.beginPath(); ctx.moveTo(start.x,start.y); ctx.quadraticCurveTo(w*.37,h*.72,stop.x,stop.y); ctx.quadraticCurveTo(w*.69,h*.05,end.x,end.y); ctx.stroke(); ctx.setLineDash([]);
+    function pin(p, label, emoji) {
+      ctx.fillStyle = "#f3c969"; ctx.beginPath(); ctx.arc(p.x,p.y,12,0,Math.PI*2); ctx.fill();
+      ctx.font = "14px Arial"; ctx.textAlign = "center"; ctx.fillText(emoji,p.x,p.y+5);
+      ctx.font = "11px Arial"; ctx.fillStyle = "#eef0e5"; ctx.fillText(label,p.x,p.y+25);
+    }
+    pin(start,"BANDAR","🏙️"); pin(stop,"R&R","⛽"); pin(end,"KAMPUNG","🏡");
+    const t = state.distance / 100;
+    let car;
+    if (t <= .5) {
+      const u = t * 2;
+      car = {x:start.x+(stop.x-start.x)*u,y:start.y+(stop.y-start.y)*u - Math.sin(u*Math.PI)*h*.15};
+    } else {
+      const u = (t-.5)*2;
+      car = {x:stop.x+(end.x-stop.x)*u,y:stop.y+(end.y-stop.y)*u - Math.sin(u*Math.PI)*h*.29};
+    }
+    if (state.journey && !state.arrived) {
+      ctx.font = "24px Arial"; ctx.textAlign = "center"; ctx.fillText("🚗",car.x,car.y);
+    }
+  }
+  function update() {
+    $("day").textContent = state.day;
+    $("money").textContent = state.money;
+    $("fuel").textContent = state.fuel;
+    $("happy").textContent = state.happy;
+    $("distance").textContent = state.distance;
+    $("chapter").textContent = state.arrived ? "Aidilfitri · Kampung" : `Kampung Ramadan · Hari ${state.day}`;
+    $("map-status").textContent = state.arrived ? "TIBA DI KAMPUNG" : state.journey ? "DALAM PERJALANAN" : "KAMPUNG";
+    $("inventory").innerHTML = `${state.food ? "🥘 Juadah: tersedia" : "🥘 Juadah: tiada"}<br>${state.clothes ? `👕 Baju raya: ${state.wearing ? "dipakai" : "tersedia"}` : "👕 Baju raya: belum dibeli"}<br>${state.visited ? "🤝 Keluarga: sudah diziarahi" : "🤝 Keluarga: belum diziarahi"}${state.lighted ? "<br>🪔 Pelita: menyala" : ""}`;
+    const pct = Math.min(100, progress());
+    $("missionBar").style.width = pct + "%";
+    $("missionPercent").textContent = pct + "% selesai";
+    if (state.arrived && !state.visited) {
+      $("objective").textContent = "Ziarah keluarga di kampung";
+      $("objectiveHint").textContent = "Anda sudah selamat tiba. Lengkapkan misi Raya!";
+    } else if (state.arrived) {
+      $("objective").textContent = "Selamat Hari Raya!";
+      $("objectiveHint").textContent = "Misi utama selesai. Nikmati suasana di kampung.";
+    } else if (state.journey) {
+      $("objective").textContent = `Pandu ke kampung · ${state.distance}/100 km`;
+      $("objectiveHint").textContent = "Pantau minyak. Singgah di R&R jika perlu.";
+    } else if (state.day >= 30) {
+      $("objective").textContent = state.clothes ? "Mulakan perjalanan balik kampung" : "Sediakan baju raya";
+      $("objectiveHint").textContent = "Hari Raya sudah tiba. Bersedia untuk perjalanan.";
+    } else {
+      $("objective").textContent = `Lengkapkan Ramadan · Hari ${state.day}/30`;
+      $("objectiveHint").textContent = "Beribadah dan bersedia untuk Hari Raya.";
+    }
+    drawMap();
+  }
+  const actions = {
+    bazaar() {
+      if (!spend(20)) return;
+      state.food = true; state.happy = Math.min(100,state.happy+5);
+      say("Murtabak, kuih dan air tebu masuk inventori. Bazaar memang meriah!","🍢","Singgah Bazaar");
+    },
+    iftar() {
+      if (!state.food) return say("Belum ada juadah berbuka. Singgah ke bazaar dahulu!","🍽️","Misi: Cari Juadah");
+      state.food = false; state.happy = Math.min(100,state.happy+10);
+      say("Berbuka bersama keluarga. Mood meningkat.","🍲","Waktu Berbuka");
+    },
+    tarawih() { state.happy = Math.min(100,state.happy+8); say("Solat Tarawih di masjid kampung. Malam terasa tenang.","🕌","Malam Ramadan"); },
+    nextDay() {
+      if (state.day >= 30) return say("Ramadan sudah tamat. Esok Hari Raya Aidilfitri!","🌙","Malam Raya");
+      state.day++; state.food = false;
+      say(`Hari Ramadan ke-${state.day}. Teruskan misi persiapan Raya!`,"🌅","Ramadan");
+    },
+    buyClothes() {
+      if (state.clothes) return say("Baju raya sudah ada dalam inventori.","👕","Kedai Baju Raya");
+      if (!spend(100)) return;
+      state.clothes = true; say("Baju Melayu dan sampin baharu dibeli.","👕","Persiapan Raya");
+    },
+    wearClothes() {
+      if (!state.clothes) return say("Beli baju raya dahulu sebelum memakainya.","👕","Belum Bersedia");
+      state.wearing = true; say("Segak bergaya dengan baju raya!","🥻","Persiapan Raya");
+    },
+    startJourney() {
+      if (state.day < 30) return say("Habiskan Ramadan dahulu sebelum memulakan perjalanan.","📅","Misi Dikunci");
+      if (state.journey) return say("Anda sudah berada dalam perjalanan.","🚘","Lebuh Raya PLUS");
+      state.journey = true; say("Enjin dihidupkan. Anda memasuki Lebuh Raya PLUS!","🚘","Misi: Balik Kampung");
+    },
+    drive() {
+      if (!state.journey || state.arrived) return say("Mulakan perjalanan dahulu untuk memandu ke kampung.","🚗","Misi Belum Aktif");
+      if (state.fuel < 15) return say("Minyak hampir habis! Singgah di R&R untuk mengisi minyak.","⛽","Amaran Minyak");
+      state.fuel -= 15; state.distance = Math.min(100,state.distance+25);
+      if (Math.random() < .35) say("Jalan sesak! Bergerak perlahan, pandu dengan sabar.","🚗🚙🚕","Kesesakan PLUS");
+      else say(`Perjalanan lancar. Anda sudah bergerak ${state.distance} km.`,"🛣️","Dalam Perjalanan");
+      if (state.distance >= 100) {
+        state.arrived = true;
+        say("Selamat sampai! Keluarga menyambut ketibaan anda di kampung.","🏡","Misi Selesai");
+      }
+    },
+    restStop() {
+      if (!state.journey || state.arrived) return say("Anda belum berada dalam perjalanan.","⛽","R&R PLUS");
+      if (!spend(30)) return;
+      state.fuel = Math.min(100,state.fuel+50); state.happy = Math.min(100,state.happy+5);
+      say("Berehat di R&R, isi minyak dan segarkan diri.","⛽","Singgah R&R");
+    },
+    payToll() {
+      if (!state.journey || state.arrived) return say("Anda belum memasuki perjalanan lebuh raya.","🎫","Plaza Tol");
+      if (!spend(15)) return;
+      say("Tol dibayar. Teruskan perjalanan dengan selamat.","🎫","Plaza Tol");
+    },
+    visitFamily() {
+      if (!state.arrived) return say("Sampai ke kampung dahulu untuk berjumpa keluarga.","🏡","Misi Dikunci");
+      state.visited = true; state.happy = Math.min(100,state.happy+20);
+      say("Bersalaman dan bermaaf-maafan dengan keluarga. Selamat Hari Raya!","🤝","Ziarah Raya");
+    },
+    duitRaya() {
+      if (!state.arrived) return say("Tiba di kampung dahulu untuk memberi duit raya.","💌","Misi Dikunci");
+      if (!spend(20)) return;
+      say("Beri duit raya kepada kanak-kanak. Mereka gembira!","💌","Duit Raya");
+    },
+    fireworks() {
+      if (!state.arrived) return say("Tiba di kampung dahulu untuk menikmati malam raya.","🎆","Misi Dikunci");
+      state.happy = Math.min(100,state.happy+10); say("Bunga api menerangi langit kampung!","🎆","Malam Hari Raya");
+    },
+    playMusic() {
+      if (!state.arrived) return say("Tiba di kampung dahulu untuk menikmati suasana Raya.","🎵","Misi Dikunci");
+      say("Lagu Raya berkumandang. Suasana kampung makin meriah!","🎼","Suasana Raya");
+    },
+    pelita() {
+      if (!state.arrived) return say("Tiba di kampung dahulu untuk memasang pelita.","🪔","Misi Dikunci");
+      state.lighted = true; say("Pelita menyala di halaman rumah. Indah suasana malam raya.","🪔","Pelita Kampung");
+    },
+    restart() {
+      if (!window.confirm("Mula semula permainan dari awal?")) return;
+      Object.assign(state,{day:1,money:500,fuel:100,happy:70,food:false,clothes:false,wearing:false,journey:false,arrived:false,distance:0,visited:false,lighted:false});
+      log.replaceChildren();
+      say("Selamat datang kembali! Selamat berpuasa.","🏘️","Misi: Persiapan Raya");
+    }
+  };
+  document.querySelector(".actions").addEventListener("click", event => {
+    const button = event.target.closest("button[data-action]");
+    if (!button) return;
+    actions[button.dataset.action]();
+    update();
+  });
+  window.addEventListener("resize",drawMap);
+  update();
+})();
+</script>
+</body>
+</html>
